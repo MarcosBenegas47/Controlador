@@ -2,10 +2,12 @@
 from pathlib import Path
 from serial_manager import SerialManager
 from obs_manager import OBSManager
-from getpass import getpass
 from action_manager import ActionManager
 from config_manager import ConfigManager
-
+import time
+import json
+from PyQt6.QtCore import QLockFile
+from config_watcher import ConfigWatcher
 # Configuracion temporal de los botones
 
 
@@ -32,6 +34,9 @@ def handle_event(event, data, config_manager, action_manager):
         if not button_config:
             print(f"El boton {button_id} no tiene una accion configurada")
             return
+        if not action_manager.obs.connected:
+            print("OBS no está conectado. No se puede ejecutar la acción.")
+            return
         try:
             print(f"Ejecutando accion: {button_config['type']}")
             action_manager.execute(button_config)
@@ -47,32 +52,59 @@ def handle_event(event, data, config_manager, action_manager):
 
 
 def main():
-    password = getpass("Ingrese la contraseña de OBS: ")
 
 
     print("=== STREAM DECK ===")
     # CONFIGURACION
     project_path = Path(__file__).resolve().parent.parent
+
+    # Evitar múltiples instancias del runtime
+    lock_path = project_path / "runtime" / "runtime.lock"
+    runtime_lock = QLockFile(str(lock_path))
+
+    if not runtime_lock.tryLock(0):
+        print("El runtime ya está funcionando.")
+        return
+    
     config_path = project_path / "config" / "buttons.json"
     
     config_manager = ConfigManager(config_path)
     try:
         config_manager.load_config()
+        config_watcher = ConfigWatcher(config_manager)
+        config_watcher.start()
         print("Configuracion cargada correctamente")
     except Exception as error:
         print(f"Error cargando la configuracion: {error}")
         return
+    # CONFIGURACION DE OBS
+    obs_config_path = project_path / "config" / "obs_config.json"
 
+    try:
+        with open(obs_config_path, "r", encoding="utf-8") as file:
+            obs_config = json.load(file)
+
+        obs_host = obs_config["host"]
+        obs_port = int(obs_config["port"])
+        obs_password = obs_config.get("password", "")
+
+        if not obs_host.strip():
+            raise ValueError("El host de OBS está vacío")
+
+        print("Configuracion de OBS cargada correctamente")
+
+    except Exception as error:
+        print(f"Error cargando la configuracion de OBS: {error}")
+        return
     # Inicializar OBS
     obs_manager = OBSManager(
-        host="localhost",
-        port=4455,
-        password=password #setear contraseña por terminal
+        host=obs_host,
+        port=obs_port,
+        password=obs_password
     )
-
-    if not obs_manager.connect():
-        print("No se pudo conectar con OBS.")
-        return
+    # if not obs_manager.connect():
+    #     print("No se pudo conectar con OBS.")
+    #     return
     
     action_manager = ActionManager(obs_manager)
 
@@ -81,6 +113,7 @@ def main():
     obs_manager.get_scenes()
 
     # Inicializar Arduino
+
     manager = SerialManager(
         on_event=lambda event, data: handle_event(
             event,
@@ -89,36 +122,62 @@ def main():
             action_manager
         )
     )
+    print("\n=== INICIANDO RUNTIME ===")
 
-    print("\nPuertos disponibles:\n")
-    manager.list_ports()
-
-    port = input("\nIngrese el puerto Arduino: ")
-
-    if not manager.connect(port):
-        return
-
-    print("\nComunicacion establecida.")
-    print("Comandos disponibles:")
-    print("1 - Enviar PING")
-    print("2 - Salir")
+    # Control de los intentos de conexión con OBS.
+    next_obs_check = 0
 
     try:
         while True:
 
-            command = input("\n> ")
+            current_time = time.monotonic()
 
-            if command == "1":
-                manager.send_command("PING")
+            # --------------------------------
+            # SUPERVISAR OBS
+            # --------------------------------
 
-            elif command == "2":
-                break
+            if current_time >= next_obs_check:
+
+                if obs_manager.check_connection():
+                    pass
+
+                else:
+                    print("\nIntentando conectar con OBS...")
+
+                    if obs_manager.connect():
+                        print("OBS conectado correctamente.")
+                        obs_manager.get_scenes()
+
+                next_obs_check = time.monotonic() + 3
+
+            # --------------------------------
+            # SUPERVISAR ARDUINO
+            # --------------------------------
+
+            if not manager.running:
+
+                print("\nBuscando controlador...")
+
+                port = manager.find_arduino()
+
+                if not port:
+                    print("Arduino no encontrado.")
+                    print("Nuevo intento en 3 segundos...")
+                    time.sleep(3)
+                    continue
+
+                print(f"Controlador conectado en {port}")
+
+            time.sleep(0.5)
 
     except KeyboardInterrupt:
-        pass
+        print("\nCerrando runtime...")
 
     finally:
+        config_watcher.stop()
         manager.disconnect()
+        manager.disconnect()
+
 
 
 if __name__ == "__main__":

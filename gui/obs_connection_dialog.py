@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from PyQt6 import QtWidgets
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "obs_config.json"
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "config"/ "obs_config.json"
 
 
 class OBSConnectionDialog(QtWidgets.QDialog):

@@ -15,8 +15,8 @@
         },
         "4": {
             "type": "toggle_source",
-            "scene": "Scene 2",
-            "source": "Screen Capture (PipeWire)"
+            "scene": "Scene",
+            "source": "Video Capture Device (PipeWire) (BETA)"
         },
         "5": {
             "type": "toggle_source",
@@ -30,13 +30,13 @@
         },
         "8": {
             "type": "toggle_source",
-            "scene": "Scene 2",
-            "source": "Text (FreeType 2)"
+            "scene": "Scene",
+            "source": "Video Capture Device (PipeWire) (BETA)"
         },
         "9": {
             "type": "toggle_source",
-            "scene": "Scene 2",
-            "source": "Screen Capture (PipeWire)"
+            "scene": "Scene",
+            "source": "Video Capture Device (PipeWire) (BETA)"
         }
     }
 }

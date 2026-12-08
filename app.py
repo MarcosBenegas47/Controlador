@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent
 GUI_DIR = BASE_DIR / "gui"
 ICONS_DIR = BASE_DIR / "iconos"
 BOTONES_JSON_PATH = BASE_DIR/ "config" / "buttons.json"
-
+RUNTIME_PATH = BASE_DIR / "runtime" / "main.py"
 
 def resolver_icono(icono_nombre: str) -> Path | None:
     if not icono_nombre:
@@ -48,6 +48,7 @@ class VentanaControl(QtWidgets.QDialog):
         self.configurar_botones()
         self.conectar_boton_guardar()
         self.cargar_botones_guardados()
+        self.iniciar_runtime()
 
         b = self.findChild(QtWidgets.QWidget, "boton1")
         print("boton1:", type(b), "acceptDrops:", b.acceptDrops() if b else None)
@@ -496,7 +497,37 @@ class VentanaControl(QtWidgets.QDialog):
             print(f"Ejecutar en OBS desde {btn.objectName()} (ID {btn_id}): {accion}")
         else:
             print(f"Clic en {btn.objectName()} (texto actual: {btn.text()})")
+   
+    def iniciar_runtime(self):
 
+        if not RUNTIME_PATH.exists():
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Error",
+                "No se encontró el archivo main.py del runtime."
+            )
+            return
+
+        python_path = sys.executable
+
+        resultado = QtCore.QProcess.startDetached(
+            python_path,
+            [str(RUNTIME_PATH)],
+            str(BASE_DIR)
+        )
+
+        if resultado[0]:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Runtime",
+                "El runtime se inició correctamente."
+            )
+        else:
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Error",
+                "No se pudo iniciar el runtime."
+            )
 
 if __name__ == "__main__":
     app = QtWidgets.QApplication(sys.argv)

@@ -14,7 +14,8 @@ class OBSManager:
 
     def connect(self):
         """Establece la conexión con OBS mediante WebSocket."""
-
+        if self.check_connection():
+            return True
         try:
             self.client = obs.ReqClient(
                 host=self.host,
@@ -254,3 +255,18 @@ class OBSManager:
             return self.stop_streaming()
 
         return self.start_streaming()
+    
+    def check_connection(self):
+        """Comprueba si OBS sigue respondiendo."""
+        if not self.connected or self.client is None:
+            return False
+
+        try:
+            self.client.get_version()
+            return True
+
+        except Exception as error:
+            print(f"Se perdió la conexión con OBS: {error}")
+            self.client = None
+            self.connected = False
+            return False

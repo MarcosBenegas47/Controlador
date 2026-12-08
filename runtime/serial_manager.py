@@ -12,7 +12,7 @@ class SerialManager:
         self.connection = None
         self.reader_thread = None
         self.running = False
-
+        self.arduino_ready = False
         self.on_event = on_event
         self.write_lock = threading.Lock()
 
@@ -36,6 +36,9 @@ class SerialManager:
             self.disconnect()
 
         try:
+             # Reiniciamos el estado de detección
+            self.arduino_ready = False
+
             self.connection = serial.Serial(
                 port=port,
                 baudrate=115200,
@@ -100,6 +103,7 @@ class SerialManager:
         parts = message.split(":")
 
         if parts[0] == "READY":
+            self.arduino_ready = True
             self._emit("READY", parts[1:])
 
         elif parts[0] == "BTN" and len(parts) == 3:
@@ -149,3 +153,38 @@ class SerialManager:
                 self.connection.close()
 
         print("Conexion cerrada")
+    
+    
+    def find_arduino(self):
+        """Busca automáticamente nuestro Arduino."""
+
+        ports = self.list_ports()
+
+        for port in ports:
+
+            # Ignorar dispositivos que no parecen ser USB.
+            if port.vid is None and port.pid is None:
+                continue
+
+            print(f"\nProbando dispositivo: {port.device}")
+            print(f"Descripción: {port.description}")
+
+            if not self.connect(port.device):
+                continue
+
+            # Esperar a recibir READY.
+            timeout = time.time() + 3
+
+            while time.time() < timeout:
+                if self.arduino_ready:
+                    print(f"Arduino encontrado en {port.device}")
+                    return port.device
+
+                time.sleep(0.1)
+
+            print(f"{port.device} no es nuestro controlador")
+            self.disconnect()
+
+        return None
+
+
