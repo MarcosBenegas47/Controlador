@@ -1,0 +1,42 @@
+{
+    "buttons": {
+        "1": {
+            "type": "set_scene",
+            "scene": "Scene"
+        },
+        "2": {
+            "type": "set_scene",
+            "scene": "Scene 2"
+        },
+        "3": {
+            "type": "toggle_source",
+            "scene": "Scene 2",
+            "source": "Image"
+        },
+        "4": {
+            "type": "toggle_source",
+            "scene": "Scene 2",
+            "source": "Screen Capture (PipeWire)"
+        },
+        "5": {
+            "type": "toggle_source",
+            "scene": "Scene 2",
+            "source": "Image"
+        },
+        "6": {
+            "type": "toggle_source",
+            "scene": "Scene 2",
+            "source": "Text (FreeType 2)"
+        },
+        "8": {
+            "type": "toggle_source",
+            "scene": "Scene 2",
+            "source": "Text (FreeType 2)"
+        },
+        "9": {
+            "type": "toggle_source",
+            "scene": "Scene 2",
+            "source": "Screen Capture (PipeWire)"
+        }
+    }
+}
