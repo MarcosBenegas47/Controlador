@@ -12,6 +12,19 @@ GUI_DIR = BASE_DIR / "gui"
 ICONS_DIR = BASE_DIR / "iconos"
 BOTONES_JSON_PATH = BASE_DIR/ "config" / "buttons.json"
 RUNTIME_PATH = BASE_DIR / "runtime" / "main.py"
+# --- Tamaños configurables desde código ---
+ANCHO_VENTANA = 1150
+ALTO_VENTANA = 680
+ANCHO_MIN_VENTANA = 820
+ALTO_MIN_VENTANA = 480
+ANCHO_MIN_PANEL_ARBOL = 240
+
+TAM_BOTON_GRID2 = (72, 72)
+TAM_BOTON_GENERAL = (95, 95)
+TAM_ICONO_ARBOL = (22, 22)
+# ----------------------------------------
+
+
 
 def resolver_icono(icono_nombre: str) -> Path | None:
     if not icono_nombre:
@@ -52,12 +65,39 @@ class VentanaControl(QtWidgets.QDialog):
 
         b = self.findChild(QtWidgets.QWidget, "boton1")
         print("boton1:", type(b), "acceptDrops:", b.acceptDrops() if b else None)
+        self.resize(ANCHO_VENTANA, ALTO_VENTANA)
+        self.setMinimumSize(820, 480)
+
+        panel_izq = getattr(self, "frame", None) or self.listWidget.parentWidget()
+        if isinstance(panel_izq, QtWidgets.QWidget):
+            panel_izq.setMinimumWidth(ANCHO_MIN_PANEL_ARBOL)
 
     def conectar_boton_guardar(self):
         btn_guardar = getattr(self, "pushGuadar", None)
         if isinstance(btn_guardar, QtWidgets.QAbstractButton):
             btn_guardar.clicked.connect(lambda: self.guardar_botones(True))
 
+    def _ajustar_geometria_arbol(self):
+        if not hasattr(self, "treeAcciones"):
+            return
+        parent = self.treeAcciones.parentWidget()
+        if not parent:
+            return
+        if parent.layout() is None:
+            rect = parent.rect()
+            self.treeAcciones.setGeometry(
+                0,
+                0,
+                max(rect.width(), self.listWidget.width()),
+                max(rect.height(), self.listWidget.height()),
+            )
+    def _configurar_tamano_ventana(self):
+        self.resize(ANCHO_VENTANA, ALTO_VENTANA)
+        self.setMinimumSize(ANCHO_MIN_VENTANA, ALTO_MIN_VENTANA)
+
+        panel_izq = getattr(self, "frame", None) or self.listWidget.parentWidget()
+        if isinstance(panel_izq, QtWidgets.QWidget):
+            panel_izq.setMinimumWidth(ANCHO_MIN_PANEL_ARBOL)
     def _obtener_id_boton(self, btn, indice_fallback: int) -> str:
         nombre = btn.objectName() or ""
         digitos = ""
@@ -70,6 +110,7 @@ class VentanaControl(QtWidgets.QDialog):
             return str(int(digitos))
         return str(indice_fallback)
 
+   
     def guardar_botones(self, mostrar_aviso=True):
         botones_exportar = {}
 
@@ -92,23 +133,47 @@ class VentanaControl(QtWidgets.QDialog):
 
         payload = {"buttons": botones_exportar}
 
+        temp_path = BOTONES_JSON_PATH.with_suffix(".tmp")
+
         try:
-            BOTONES_JSON_PATH.write_text(
-                json.dumps(payload, indent=4, ensure_ascii=False),
-                encoding="utf-8",
-            )
+            # Crear la carpeta si todavía no existe
+            BOTONES_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+            # Escribir primero en un archivo temporal
+            with temp_path.open("w", encoding="utf-8") as file:
+                json.dump(
+                    payload,
+                    file,
+                    indent=4,
+                    ensure_ascii=False,
+                )
+                file.flush()
+
+                # Asegurar que los datos se escribieron en disco
+                import os
+                os.fsync(file.fileno())
+
+            # Reemplazar el archivo original de forma atómica
+            temp_path.replace(BOTONES_JSON_PATH)
+
             if mostrar_aviso:
                 QtWidgets.QMessageBox.information(
                     self,
                     "Guardado",
                     f"Se guardó la configuración en {BOTONES_JSON_PATH.name}.",
                 )
+
         except Exception as error:
+            # Limpiar el temporal si ocurrió un error
+            if temp_path.exists():
+                temp_path.unlink()
+
             QtWidgets.QMessageBox.critical(
                 self,
                 "Error al guardar",
                 f"No se pudo guardar el archivo:\n{error}",
             )
+
 
     def cargar_botones_guardados(self):
         if not BOTONES_JSON_PATH.exists():
@@ -166,25 +231,97 @@ class VentanaControl(QtWidgets.QDialog):
                     btn.setIcon(QtGui.QIcon(str(icon_path)))
                     btn.setIconSize(QtCore.QSize(tam, tam))
 
+    # def crear_arbol_acciones(self):
+    #     self.treeAcciones = QtWidgets.QTreeWidget(self.listWidget.parent())
+    #     self.treeAcciones.setGeometry(self.listWidget.geometry())
+    #     self.treeAcciones.setHeaderHidden(True)
+    #     self.treeAcciones.setIconSize(QtCore.QSize(20, 20))
+    #     self.treeAcciones.setDragEnabled(True)
+    #     self.treeAcciones.setDragDropOverwriteMode(False)
+    #     self.treeAcciones.setDefaultDropAction(QtCore.Qt.DropAction.CopyAction)
+    #     self.treeAcciones.setDragDropMode(
+    #         QtWidgets.QAbstractItemView.DragDropMode.DragOnly
+    #     )
+    #     self.treeAcciones.setStyleSheet(
+    #         "color: white; background-color: rgb(56, 58, 64);"
+    #     )
+    #     self.listWidget.hide()
+    #     self.treeAcciones.itemClicked.connect(self.seleccionar_elemento_arbol)
+    #     self.treeAcciones.show()
+    #     self.treeAcciones.raise_()
+    # 
     def crear_arbol_acciones(self):
-        self.treeAcciones = QtWidgets.QTreeWidget(self.listWidget.parent())
-        self.treeAcciones.setGeometry(self.listWidget.geometry())
+        parent = self.listWidget.parentWidget()
+        self.treeAcciones = QtWidgets.QTreeWidget(parent)
         self.treeAcciones.setHeaderHidden(True)
-        self.treeAcciones.setIconSize(QtCore.QSize(20, 20))
+        self.treeAcciones.setIconSize(QtCore.QSize(*TAM_ICONO_ARBOL))
+        self.treeAcciones.setIndentation(15)
+        self.treeAcciones.setAnimated(True)
+        self.treeAcciones.setUniformRowHeights(True)
+        self.treeAcciones.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.treeAcciones.setDragEnabled(True)
         self.treeAcciones.setDragDropOverwriteMode(False)
         self.treeAcciones.setDefaultDropAction(QtCore.Qt.DropAction.CopyAction)
         self.treeAcciones.setDragDropMode(
             QtWidgets.QAbstractItemView.DragDropMode.DragOnly
         )
-        self.treeAcciones.setStyleSheet(
-            "color: white; background-color: rgb(56, 58, 64);"
+        self.treeAcciones.setHorizontalScrollBarPolicy(
+            QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded
         )
+        self.treeAcciones.setVerticalScrollBarPolicy(
+            QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+        self.treeAcciones.setStyleSheet("""
+            QTreeWidget {
+                background-color: #202022;
+                color: #c2c2c6;
+                border: none;
+                font-family: "Segoe UI", "Inter", "Noto Sans", sans-serif;
+                font-size: 13px;
+                outline: none;
+            }
+            QTreeWidget::item {
+                padding-top: 9px;
+                padding-bottom: 9px;
+                padding-left: 6px   ;
+                padding-right: 8px;
+                border: none;
+                border-radius: 4px;
+            }
+            QTreeWidget::item:hover {
+                background-color: #2c2d30;
+                color: #f0f0f2;
+            }
+            QTreeWidget::item:selected {
+                background-color: #34363b;
+                color: #ffffff;
+            }
+        """)
+
+        layout = parent.layout() if parent else None
+        if layout is None and parent is not None:
+            layout = QtWidgets.QVBoxLayout(parent)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(0)
+
+        if isinstance(layout, QtWidgets.QGridLayout):
+            idx = layout.indexOf(self.listWidget)
+            if idx != -1:
+                r, c, rs, cs = layout.getItemPosition(idx)
+                layout.addWidget(self.treeAcciones, r, c, rs, cs)
+            else:
+                layout.addWidget(self.treeAcciones)
+        elif isinstance(layout, QtWidgets.QBoxLayout):
+            idx = layout.indexOf(self.listWidget)
+            if idx != -1:
+                layout.insertWidget(idx, self.treeAcciones)
+            else:
+                layout.addWidget(self.treeAcciones)
+
         self.listWidget.hide()
         self.treeAcciones.itemClicked.connect(self.seleccionar_elemento_arbol)
         self.treeAcciones.show()
         self.treeAcciones.raise_()
-
     def conectar_obs(self):
         dialog = OBSConnectionDialog(self)
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:

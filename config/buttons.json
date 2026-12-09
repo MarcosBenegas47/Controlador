@@ -1,22 +1,18 @@
 {
     "buttons": {
         "1": {
-            "type": "set_scene",
-            "scene": "Scene"
+            "type": "volume_up"
         },
         "2": {
-            "type": "set_scene",
+            "type": "volume_down",
             "scene": "Scene 2"
         },
         "3": {
-            "type": "toggle_source",
-            "scene": "Scene 2",
-            "source": "Image"
+            "type": "toggle_recording"
         },
         "4": {
-            "type": "toggle_source",
-            "scene": "Scene",
-            "source": "Video Capture Device (PipeWire) (BETA)"
+            "type": "volume_mute",
+            "scene": "Scene"
         },
         "5": {
             "type": "toggle_source",
@@ -25,16 +21,14 @@
         },
         "6": {
             "type": "toggle_source",
-            "scene": "Scene 2",
-            "source": "Text (FreeType 2)"
-        },
-        "8": {
-            "type": "toggle_source",
             "scene": "Scene",
             "source": "Video Capture Device (PipeWire) (BETA)"
         },
+        "8": {
+            "type": "media_play_pause"
+        },
         "9": {
-            "type": "toggle_source",
+            "type": "media_play_pause",
             "scene": "Scene",
             "source": "Video Capture Device (PipeWire) (BETA)"
         }

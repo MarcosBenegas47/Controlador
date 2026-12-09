@@ -1,6 +1,6 @@
 
 import obsws_python as obs
-
+import socket
 
 class OBSManager:
 
@@ -14,9 +14,19 @@ class OBSManager:
 
     def connect(self):
         """Establece la conexión con OBS mediante WebSocket."""
+
         if self.check_connection():
             return True
+
         try:
+            # Comprobar si el puerto de OBS está disponible.
+            # Evita generar tracebacks por conexiones rechazadas.
+            with socket.create_connection(
+                (self.host, self.port),
+                timeout=1
+            ):
+                pass
+
             self.client = obs.ReqClient(
                 host=self.host,
                 port=self.port,
@@ -24,7 +34,6 @@ class OBSManager:
                 timeout=3
             )
 
-            # Solicita información de OBS para comprobar la conexión.
             version = self.client.get_version()
 
             self.connected = True
@@ -35,10 +44,14 @@ class OBSManager:
 
             return True
 
+        except OSError:
+            self.client = None
+            self.connected = False
+            return False
+
         except Exception as error:
             self.client = None
             self.connected = False
-
             print(f"Error conectando con OBS: {error}")
             return False
 
@@ -265,8 +278,8 @@ class OBSManager:
             self.client.get_version()
             return True
 
-        except Exception as error:
-            print(f"Se perdió la conexión con OBS: {error}")
+        except Exception:
+            print("Se perdió la conexión con OBS.")
             self.client = None
             self.connected = False
             return False

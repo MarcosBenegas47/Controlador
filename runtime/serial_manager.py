@@ -21,11 +21,11 @@ class SerialManager:
 
         ports = serial.tools.list_ports.comports()
 
-        for port in ports:
-            print(
-                f"Puerto: {port.device} | "
-                f"Descripcion: {port.description}"
-            )
+        # for port in ports:
+        #     print(
+        #         f"Puerto: {port.device} | "
+        #         f"Descripcion: {port.description}"
+        #     )
 
         return list(ports)
 

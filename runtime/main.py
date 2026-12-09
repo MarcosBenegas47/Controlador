@@ -8,6 +8,7 @@ import time
 import json
 from PyQt6.QtCore import QLockFile
 from config_watcher import ConfigWatcher
+from system_manager import SystemManager
 # Configuracion temporal de los botones
 
 
@@ -34,7 +35,17 @@ def handle_event(event, data, config_manager, action_manager):
         if not button_config:
             print(f"El boton {button_id} no tiene una accion configurada")
             return
-        if not action_manager.obs.connected:
+        action_type = button_config.get("type")
+        print(f"Tipo de acción: {action_type}")
+        print(f"¿Es acción del sistema?: {action_type in action_manager.SYSTEM_ACTIONS}")
+
+        # Las acciones de OBS requieren conexión.
+        
+        # Las acciones del sistema operativo no.
+        if (
+            action_type not in action_manager.SYSTEM_ACTIONS
+            and not action_manager.obs.connected
+        ):
             print("OBS no está conectado. No se puede ejecutar la acción.")
             return
         try:
@@ -106,8 +117,12 @@ def main():
     #     print("No se pudo conectar con OBS.")
     #     return
     
-    action_manager = ActionManager(obs_manager)
+    system_manager = SystemManager()
 
+    action_manager = ActionManager(
+        obs_manager,
+        system_manager
+    )
 
     print()
     obs_manager.get_scenes()
@@ -145,7 +160,6 @@ def main():
                     print("\nIntentando conectar con OBS...")
 
                     if obs_manager.connect():
-                        print("OBS conectado correctamente.")
                         obs_manager.get_scenes()
 
                 next_obs_check = time.monotonic() + 3
@@ -175,7 +189,6 @@ def main():
 
     finally:
         config_watcher.stop()
-        manager.disconnect()
         manager.disconnect()
 
 
