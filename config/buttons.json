@@ -18,13 +18,12 @@
         "6": {
             "type": "open_system_settings"
         },
+        "7": {
+            "type": "open_app_launcher"
+        },
         "8": {
             "type": "open_application",
             "application": "notepad.exe"
-        },
-        "7": {
-            "type": "open_application",
-            "application": "notepad.exe"
-}
+        }
     }
 }
