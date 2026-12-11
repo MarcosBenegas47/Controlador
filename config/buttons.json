@@ -4,33 +4,27 @@
             "type": "volume_up"
         },
         "2": {
-            "type": "volume_down",
-            "scene": "Scene 2"
+            "type": "volume_down"
         },
         "3": {
-            "type": "toggle_recording"
+            "type": "volume_mute"
         },
         "4": {
-            "type": "volume_mute",
-            "scene": "Scene"
+            "type": "show_task_view"
         },
         "5": {
-            "type": "toggle_source",
-            "scene": "Scene 2",
-            "source": "Image"
+            "type": "open_system_settings"
         },
         "6": {
-            "type": "toggle_source",
-            "scene": "Scene",
-            "source": "Video Capture Device (PipeWire) (BETA)"
+            "type": "open_system_settings"
         },
         "8": {
-            "type": "media_play_pause"
+            "type": "open_application",
+            "application": "notepad.exe"
         },
-        "9": {
-            "type": "media_play_pause",
-            "scene": "Scene",
-            "source": "Video Capture Device (PipeWire) (BETA)"
-        }
+        "7": {
+            "type": "open_application",
+            "application": "notepad.exe"
+}
     }
 }

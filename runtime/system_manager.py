@@ -37,7 +37,10 @@ class SystemManager:
         "next_virtual_desktop",
         "previous_virtual_desktop",
         "open_file_manager",
-        "open_system_settings"
+        "open_system_settings",    
+        "open_application",
+        "open_path",
+        "open_url"
     }
 
     def __init__(self):
@@ -942,3 +945,81 @@ class SystemManager:
             ])
 
         raise RuntimeError("Sistema operativo no compatible.")
+
+     # =====================================================
+    # APLICACIONES, ARCHIVOS Y PÁGINAS WEB
+    # =====================================================
+
+    def open_application(self, action):
+
+        application = action.get("application")
+
+        if not isinstance(application, str) or not application.strip():
+            raise ValueError("No se especificó una aplicación.")
+
+        if self.system == "windows":
+
+            application = os.path.expandvars(application)
+
+            if Path(application).exists():
+                subprocess.Popen([application])
+            else:
+                executable = shutil.which(application)
+
+                if not executable:
+                    raise RuntimeError(
+                        f"No se encontró la aplicación: {application}"
+                    )
+
+                subprocess.Popen([executable])
+
+        elif self.system == "linux":
+            subprocess.Popen([application])
+
+        elif self.system == "macos":
+            return self._run(["open", "-a", application])
+
+        else:
+            raise RuntimeError("Sistema operativo no compatible.")
+
+    def open_path(self, action):
+
+        path = action.get("path")
+
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError("No se especificó una ruta.")
+
+        path = Path(path).expanduser()
+
+        if not path.exists():
+            raise FileNotFoundError(f"No existe la ruta: {path}")
+
+        if self.system == "windows":
+            os.startfile(str(path))
+
+        elif self.system == "linux":
+            return self._run(["xdg-open", str(path)])
+
+        elif self.system == "macos":
+            return self._run(["open", str(path)])
+
+        else:
+            raise RuntimeError("Sistema operativo no compatible.")
+
+    def open_url(self, action):
+
+        import webbrowser
+        from urllib.parse import urlparse
+
+        url = action.get("url")
+
+        if not isinstance(url, str) or not url.strip():
+            raise ValueError("No se especificó una URL.")
+
+        parsed_url = urlparse(url)
+
+        if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
+            raise ValueError("La URL debe comenzar con http:// o https://.")
+
+        if not webbrowser.open(url):
+            raise RuntimeError("No se pudo abrir la página web.")

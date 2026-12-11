@@ -1,12 +1,12 @@
 import json
 import sys
 from pathlib import Path
-
+import subprocess
 from PyQt6 import QtCore, QtGui, QtWidgets, uic
 from gui.action_catalog import ACTIONS
 from gui.obs_connection_dialog import OBSConnectionDialog
 from runtime.obs_manager import OBSManager
-
+from gui.system_action_catalog import SYSTEM_ACTIONS
 BASE_DIR = Path(__file__).resolve().parent
 GUI_DIR = BASE_DIR / "gui"
 ICONS_DIR = BASE_DIR / "iconos"
@@ -58,6 +58,7 @@ class VentanaControl(QtWidgets.QDialog):
 
         self.crear_arbol_acciones()
         self.cargar_arbol_obs()
+        self.cargar_arbol_sistema()
         self.configurar_botones()
         self.conectar_boton_guardar()
         self.cargar_botones_guardados()
@@ -371,7 +372,73 @@ class VentanaControl(QtWidgets.QDialog):
                 "Error de conexión",
                 f"No se pudo conectar con OBS:\n{error}",
             )
+    def cargar_arbol_sistema(self):
 
+        raiz_sistema = QtWidgets.QTreeWidgetItem(["Sistema"])
+
+        raiz_sistema.setData(
+            0,
+            QtCore.Qt.ItemDataRole.UserRole,
+            "system_root"
+        )
+
+        raiz_sistema.setFlags(
+            QtCore.Qt.ItemFlag.ItemIsEnabled
+            | QtCore.Qt.ItemFlag.ItemIsSelectable
+        )
+
+        self.treeAcciones.addTopLevelItem(raiz_sistema)
+
+        for categoria, acciones in SYSTEM_ACTIONS.items():
+
+            categoria_item = QtWidgets.QTreeWidgetItem([categoria])
+
+            categoria_item.setData(
+                0,
+                QtCore.Qt.ItemDataRole.UserRole,
+                "categoria"
+            )
+
+            categoria_item.setFlags(
+                QtCore.Qt.ItemFlag.ItemIsEnabled
+                | QtCore.Qt.ItemFlag.ItemIsSelectable
+            )
+
+            raiz_sistema.addChild(categoria_item)
+
+            for accion in acciones:
+
+                item = QtWidgets.QTreeWidgetItem([accion["name"]])
+
+                item.setData(
+                    0,
+                    QtCore.Qt.ItemDataRole.UserRole,
+                    accion["type"]
+                )
+
+                item.setData(
+                    0,
+                    QtCore.Qt.ItemDataRole.UserRole + 1,
+                    ""
+                )
+
+                item.setData(
+                    0,
+                    QtCore.Qt.ItemDataRole.UserRole + 2,
+                    {}
+                )
+
+                item.setFlags(
+                    QtCore.Qt.ItemFlag.ItemIsEnabled
+                    | QtCore.Qt.ItemFlag.ItemIsSelectable
+                    | QtCore.Qt.ItemFlag.ItemIsDragEnabled
+                )
+
+                categoria_item.addChild(item)
+
+            categoria_item.setExpanded(False)
+
+        raiz_sistema.setExpanded(False)
     def cargar_arbol_obs(self):
         self.treeAcciones.clear()
 
@@ -389,6 +456,7 @@ class VentanaControl(QtWidgets.QDialog):
 
         if self.obs_conectado:
             self.cargar_funcionalidades_obs(raiz_obs)
+            self.cargar_arbol_sistema()
 
     def cargar_funcionalidades_obs(self, raiz_obs=None):
         if not self.obs_conectado:
@@ -589,7 +657,15 @@ class VentanaControl(QtWidgets.QDialog):
                     event.ignore()
                     return True
 
-                if not self.obs_conectado:
+                raiz = item
+
+                while raiz.parent() is not None:
+                    raiz = raiz.parent()
+
+                es_accion_sistema = (
+                    raiz.data(0, QtCore.Qt.ItemDataRole.UserRole) == "system_root"
+                )
+                if not es_accion_sistema and not self.obs_conectado:
                     QtWidgets.QMessageBox.warning(
                         self,
                         "OBS no conectado",
@@ -645,25 +721,46 @@ class VentanaControl(QtWidgets.QDialog):
             )
             return
 
-        python_path = sys.executable
+        python_path = Path(sys.executable)
 
-        resultado = QtCore.QProcess.startDetached(
-            python_path,
-            [str(RUNTIME_PATH)],
-            str(BASE_DIR)
-        )
+        # En Windows usamos pythonw.exe para evitar la consola.
+        if sys.platform == "win32":
+            python_path = python_path.with_name("pythonw.exe")
 
-        if resultado[0]:
-            QtWidgets.QMessageBox.information(
-                self,
-                "Runtime",
-                "El runtime se inició correctamente."
-            )
-        else:
+            if not python_path.exists():
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    "Error",
+                    f"No se encontró el intérprete:\n{python_path}"
+                )
+                return
+
+        log_path = BASE_DIR / "runtime" / "runtime.log"
+
+        try:
+            with open(log_path, "a", encoding="utf-8") as log_file:
+
+                opciones = {}
+
+                if sys.platform == "win32":
+                    opciones["creationflags"] = subprocess.DETACHED_PROCESS
+
+                elif sys.platform.startswith("linux"):
+                    opciones["start_new_session"] = True
+
+                subprocess.Popen(
+                    [str(python_path), str(RUNTIME_PATH)],
+                    cwd=str(BASE_DIR),
+                    stdin=subprocess.DEVNULL,
+                    stdout=log_file,
+                    stderr=subprocess.STDOUT,
+                    **opciones
+                )
+        except Exception as error:
             QtWidgets.QMessageBox.warning(
                 self,
                 "Error",
-                "No se pudo iniciar el runtime."
+                f"No se pudo iniciar el runtime:\n{error}"
             )
 
 if __name__ == "__main__":

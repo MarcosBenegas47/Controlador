@@ -1,38 +1,11 @@
 
 class ActionManager:
-    SYSTEM_ACTIONS = {
-    "shutdown",
-    "restart",
-    "suspend",
-    "lock_screen",
-    "logout",
-    "volume_up",
-    "volume_down",
-    "volume_mute",
-    "brightness_up",
-    "brightness_down",
-    "set_brightness",
-    "keyboard_light_up",
-    "keyboard_light_down",
-    "keyboard_light_toggle",
-    "set_keyboard_light",
-    "media_play_pause",
-    "media_next",
-    "media_previous",
-    "media_stop",
-    "open_app_launcher",
-    "show_desktop",
-    "show_task_view",
-    "switch_window",
-    "next_virtual_desktop",
-    "previous_virtual_desktop",
-    "open_file_manager",
-    "open_system_settings"
-    }
+
 
     def __init__(self, obs_manager,system_manager):
         self.obs = obs_manager
         self.system = system_manager
+        self.SYSTEM_ACTIONS =  system_manager.SYSTEM_ACTIONS
 
     def validate_action(self, action):
         """Valida los datos de una acción antes de ejecutarla."""
